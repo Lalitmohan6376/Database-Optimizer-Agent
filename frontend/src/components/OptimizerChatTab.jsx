@@ -14,6 +14,7 @@ import {
   UploadIcon,
   TrashIcon
 } from './Icons';
+import { apiFetch } from '../api';
 
 function renderInlineContent(text) {
   if (!text) return null;
@@ -300,20 +301,11 @@ export default function OptimizerChatTab({
     setLoading(true);
 
     try {
-      let res;
-      try {
-        res = await fetch('/api/chat', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ message: text }),
-        });
-      } catch {
-        res = await fetch('http://127.0.0.1:8000/chat', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ message: text }),
-        });
-      }
+      const res = await apiFetch('/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: text }),
+      });
       const data = await res.json();
 
       const botMsg = {
@@ -402,20 +394,11 @@ export default function OptimizerChatTab({
 
   const handleApplySqlWrapper = async (sql) => {
     try {
-      let res;
-      try {
-        res = await fetch('/api/apply-sql', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ sql }),
-        });
-      } catch {
-        res = await fetch('http://127.0.0.1:8000/apply-sql', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ sql }),
-        });
-      }
+      const res = await apiFetch('/apply-sql', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sql }),
+      });
       const data = await res.json();
       if (data.success) {
         setToast({ type: 'success', text: data.message });

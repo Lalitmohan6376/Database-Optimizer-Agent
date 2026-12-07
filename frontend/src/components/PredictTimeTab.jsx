@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { ClockIcon, PlayIcon, SparklesIcon } from './Icons';
+import { apiFetch } from '../api';
 
 export default function PredictTimeTab() {
   const [formData, setFormData] = useState({
@@ -71,20 +72,11 @@ export default function PredictTimeTab() {
         'Type': formData['Type'],
         'Table(s)': formData['Table(s)'],
       });
-      let res;
-      try {
-        res = await fetch('/api/predict-time', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: payload,
-        });
-      } catch {
-        res = await fetch('http://127.0.0.1:8000/predict-time', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: payload,
-        });
-      }
+      const res = await apiFetch('/predict-time', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: payload,
+      });
       const data = await res.json();
       if (res.ok) {
         setResult(data.result);

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { TableIcon, DatabaseIcon, RefreshIcon } from './Icons';
+import { apiFetch } from '../api';
 
 export default function DatabaseStudioTab({ dbInfo }) {
   const [tables, setTables] = useState([]);
@@ -9,17 +10,8 @@ export default function DatabaseStudioTab({ dbInfo }) {
   const [previewLoading, setPreviewLoading] = useState(false);
 
   const safeFetch = async (endpoint) => {
-    try {
-      const res = await fetch(endpoint);
-      if (res.ok) return await res.json();
-    } catch {
-      // Fallback direct to port 8000
-    }
-    const directUrl = endpoint.startsWith('/api')
-      ? `http://127.0.0.1:8000${endpoint.replace(/^\/api/, '')}`
-      : `http://127.0.0.1:8000${endpoint}`;
-    const directRes = await fetch(directUrl);
-    return await directRes.json();
+    const res = await apiFetch(endpoint);
+    return await res.json();
   };
 
   useEffect(() => {

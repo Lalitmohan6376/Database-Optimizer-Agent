@@ -3,6 +3,7 @@ import Navbar from './components/Navbar';
 import OptimizerChatTab from './components/OptimizerChatTab';
 import DatabaseStudioTab from './components/DatabaseStudioTab';
 import PerformanceMLTab from './components/PerformanceMLTab';
+import { apiFetch, getApiDownloadUrl } from './api';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState('chat');
@@ -31,12 +32,7 @@ export default function App() {
 
   const fetchTables = useCallback(async () => {
     try {
-      let res;
-      try {
-        res = await fetch('/api/tables-info');
-      } catch {
-        res = await fetch('http://127.0.0.1:8000/tables-info');
-      }
+      const res = await apiFetch('/tables-info');
       if (res && res.ok) {
         const data = await res.json();
         if (data.connected && data.tables && data.tables.length > 0) {
@@ -69,19 +65,10 @@ export default function App() {
     formData.append('file', file);
 
     try {
-      let res;
-      try {
-        res = await fetch('/api/upload-db', {
-          method: 'POST',
-          body: formData,
-        });
-      } catch (proxyErr) {
-        console.warn('Proxy upload failed, attempting direct fetch to http://127.0.0.1:8000/upload-db...', proxyErr);
-        res = await fetch('http://127.0.0.1:8000/upload-db', {
-          method: 'POST',
-          body: formData,
-        });
-      }
+      const res = await apiFetch('/upload-db', {
+        method: 'POST',
+        body: formData,
+      });
 
       if (!res.ok) {
         const errorData = await res.json().catch(() => ({}));
@@ -93,14 +80,14 @@ export default function App() {
       fetchTables();
       setActiveTab('chat');
     } catch (err) {
-      alert(`Upload failed: ${err.message}.\n\nPlease ensure your backend server is running:\npython -m uvicorn backend.main:app --host 127.0.0.1 --port 8000`);
+      alert(`Upload failed: ${err.message}.\n\nPlease ensure the backend server is reachable.`);
     } finally {
       setIsUploading(false);
     }
   };
 
   const handleDownload = (type) => {
-    const url = type === 'sql' ? '/api/download-sql' : '/api/download-db';
+    const url = getApiDownloadUrl(type);
     const link = document.createElement('a');
     link.href = url;
     link.setAttribute('download', type === 'sql' ? 'optimized_database.sql' : 'optimized_database.db');
@@ -111,12 +98,7 @@ export default function App() {
 
   const handleResetDb = async () => {
     try {
-      let res;
-      try {
-        res = await fetch('/api/reset-db', { method: 'POST' });
-      } catch {
-        res = await fetch('http://127.0.0.1:8000/reset-db', { method: 'POST' });
-      }
+      const res = await apiFetch('/reset-db', { method: 'POST' });
       if (res && res.ok) {
         setDbInfo({ tables: [], suggested_questions: [] });
       }

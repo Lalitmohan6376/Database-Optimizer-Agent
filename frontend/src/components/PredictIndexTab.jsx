@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { TrendingUpIcon, PlayIcon, SparklesIcon } from './Icons';
+import { apiFetch } from '../api';
 
 export default function PredictIndexTab() {
   const [formData, setFormData] = useState({
@@ -81,20 +82,11 @@ export default function PredictIndexTab() {
         hardware_config: formData.hardware_config,
         use_case: formData.use_case,
       });
-      let res;
-      try {
-        res = await fetch('/api/predict-index', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: payload,
-        });
-      } catch {
-        res = await fetch('http://127.0.0.1:8000/predict-index', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: payload,
-        });
-      }
+      const res = await apiFetch('/predict-index', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: payload,
+      });
       const data = await res.json();
       if (res.ok) {
         setResult(data.result);

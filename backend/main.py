@@ -1,6 +1,14 @@
 import os
+import sys
+from pathlib import Path
 import sqlite3
 from typing import Optional
+
+# Ensure repository root is on sys.path even if started from inside backend/
+ROOT_DIR = str(Path(__file__).resolve().parent.parent)
+if ROOT_DIR not in sys.path:
+    sys.path.insert(0, ROOT_DIR)
+
 from fastapi import FastAPI, UploadFile, Body, APIRouter
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, Response
@@ -24,6 +32,15 @@ class ChatRequest(BaseModel):
 
 class SqlExecuteRequest(BaseModel):
     sql: str
+
+@router.get("/health")
+def health_check():
+    return {
+        "status": "ok",
+        "models_loaded": all(m is not None for m in (db.time_model, db.index_model, db.anomaly_model)),
+        "groq_configured": bool(os.getenv("GROQ_API_KEY", "").strip()),
+        "db_connected": db.conn is not None
+    }
 
 @router.post("/reset-db")
 def reset_db():
@@ -96,8 +113,11 @@ def chat(req: Optional[ChatRequest] = Body(None), message: Optional[str] = None)
     user_msg = (req.message if req and req.message else message) or ""
     if not user_msg.strip():
         return {"reply": "Please provide a valid message."}
-    res = app_agent.invoke({"messages": [HumanMessage(content=user_msg)]})
-    return {"reply": res["messages"][-1].content}
+    try:
+        res = app_agent.invoke({"messages": [HumanMessage(content=user_msg)]})
+        return {"reply": res["messages"][-1].content}
+    except Exception as e:
+        return {"reply": f"Agent error: {str(e)}"}
 
 @router.get("/tables-info")
 def get_tables_info():
@@ -195,9 +215,18 @@ def anomaly_api(data: dict):
 app.include_router(router)
 app.include_router(router, prefix="/api")
 
-# Serve React static frontend if built
+# Serve React static frontend if built, otherwise provide API root health endpoint for Render
 dist_dir = os.path.join(os.path.dirname(__file__), "..", "frontend", "dist")
 if os.path.exists(dist_dir):
     app.mount("/", StaticFiles(directory=dist_dir, html=True), name="static")
 elif os.path.exists("frontend/dist"):
     app.mount("/", StaticFiles(directory="frontend/dist", html=True), name="static")
+else:
+    @app.get("/")
+    def root_status():
+        return {
+            "status": "ok",
+            "service": "Database Optimizer Agent API",
+            "docs": "/docs",
+            "health": "/health"
+        }
