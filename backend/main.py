@@ -15,9 +15,14 @@ from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from langchain_core.messages import HumanMessage
-from backend import database_loader as db
-from backend.agent.graph import app_agent
-from backend.agent.tools import predict_query_time, predict_index_benefit, detect_anomaly
+try:
+    from backend import database_loader as db
+    from backend.agent.graph import app_agent
+    from backend.agent.tools import predict_query_time, predict_index_benefit, detect_anomaly
+except ImportError:
+    import database_loader as db
+    from agent.graph import app_agent
+    from agent.tools import predict_query_time, predict_index_benefit, detect_anomaly
 
 app = FastAPI(title="Database Optimizer Agent API")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])

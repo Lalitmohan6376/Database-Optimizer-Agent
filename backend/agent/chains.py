@@ -2,8 +2,12 @@ import os
 from pathlib import Path
 from dotenv import load_dotenv
 from langchain_groq import ChatGroq
-from backend.agent.prompt import prompt_template
-from backend.agent.tools import run_sql, predict_index_benefit, predict_query_time, detect_anomaly
+try:
+    from backend.agent.prompt import prompt_template
+    from backend.agent.tools import run_sql, predict_index_benefit, predict_query_time, detect_anomaly
+except ImportError:
+    from agent.prompt import prompt_template
+    from agent.tools import run_sql, predict_index_benefit, predict_query_time, detect_anomaly
 
 load_dotenv()
 load_dotenv(dotenv_path=Path(__file__).parent / ".env")

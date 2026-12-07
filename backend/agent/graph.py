@@ -1,6 +1,9 @@
 from langgraph.graph import StateGraph, START, MessagesState
 from langgraph.prebuilt import ToolNode, tools_condition
-from backend.agent.chains import get_agent_chain, tools
+try:
+    from backend.agent.chains import get_agent_chain, tools
+except ImportError:
+    from agent.chains import get_agent_chain, tools
 
 
 def agent_node(state: MessagesState):

@@ -1,7 +1,10 @@
 from langchain_core.tools import tool
 import time
 import pandas as pd
-from backend import database_loader as db
+try:
+    from backend import database_loader as db
+except ImportError:
+    import database_loader as db
 
 
 @tool
