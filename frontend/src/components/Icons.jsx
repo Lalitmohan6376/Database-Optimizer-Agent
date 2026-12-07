@@ -1,5 +1,49 @@
 import React from 'react';
 
+export const BrandMark = ({ size = 26 }) => (
+  <svg width={size} height={size} viewBox="0 0 28 28" fill="none" aria-hidden="true">
+    <rect width="28" height="28" rx="7" fill="#0F172A" />
+    <ellipse cx="14" cy="9.5" rx="6.5" ry="2.5" stroke="#60A5FA" strokeWidth="1.7" />
+    <path d="M7.5 9.5V14C7.5 15.38 10.41 16.5 14 16.5C17.59 16.5 20.5 15.38 20.5 14V9.5" stroke="#60A5FA" strokeWidth="1.7" />
+    <path d="M7.5 14V18.5C7.5 19.88 10.41 21 14 21C17.59 21 20.5 19.88 20.5 18.5V14" stroke="#E2E8F0" strokeWidth="1.7" />
+  </svg>
+);
+
+export const LoaderWave = ({ color = 'currentColor', size = 'md' }) => {
+  const cls = size === 'sm' ? 'loader-wave loader-wave-sm' : 'loader-wave';
+  return (
+    <span className={cls} style={{ color }} aria-hidden="true">
+      <span className="loader-wave-bar" />
+      <span className="loader-wave-bar" />
+      <span className="loader-wave-bar" />
+    </span>
+  );
+};
+
+export const LoaderRing = ({ size = 36, color = '#2563EB' }) => (
+  <svg width={size} height={size} viewBox="0 0 40 40" className="loader-ring-svg" aria-hidden="true">
+    <circle cx="20" cy="20" r="16" fill="none" stroke="#E2E8F0" strokeWidth="3.5" />
+    <circle
+      cx="20"
+      cy="20"
+      r="16"
+      fill="none"
+      stroke={color}
+      strokeWidth="3.5"
+      strokeLinecap="round"
+      className="loader-ring-arc"
+    />
+  </svg>
+);
+
+export const AlertCircleIcon = ({ size = 18, className = "" }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+    <circle cx="12" cy="12" r="10"></circle>
+    <line x1="12" x2="12" y1="8" y2="12"></line>
+    <line x1="12" x2="12.01" y1="16" y2="16"></line>
+  </svg>
+);
+
 export const SparklesIcon = ({ size = 18, className = "" }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
     <path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"></path>
@@ -138,12 +182,6 @@ export const RefreshIcon = ({ size = 18, className = "" }) => (
   </svg>
 );
 
-export const MoonIcon = ({ size = 18, className = "" }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
-    <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
-  </svg>
-);
-
 export const TrashIcon = ({ size = 18, className = "" }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
     <path d="M3 6h18"></path>
@@ -154,3 +192,9 @@ export const TrashIcon = ({ size = 18, className = "" }) => (
   </svg>
 );
 
+export const CloseIcon = ({ size = 16, className = "" }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+    <line x1="18" y1="6" x2="6" y2="18"></line>
+    <line x1="6" y1="6" x2="18" y2="18"></line>
+  </svg>
+);

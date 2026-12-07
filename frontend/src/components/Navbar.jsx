@@ -1,5 +1,6 @@
 import React from 'react';
 import {
+  BrandMark,
   ChatIcon,
   TableIcon,
   TrendingUpIcon,
@@ -25,24 +26,22 @@ export default function Navbar({ activeTab, setActiveTab, dbInfo, onDownload }) 
         className="studio-brand"
         title="Go to Optimizer Chat"
       >
-        <div className="brand-dot" />
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-          <span className="brand-title">
-            <span className="brand-full-name">AI Database Optimizer</span>
-            <span className="brand-short-name">DB Optimizer</span>
-          </span>
-          <span className="brand-badge">Studio</span>
-        </div>
+        <BrandMark size={26} />
+        <span className="brand-title">
+          <span className="brand-full-name">SQLite Optimizer</span>
+          <span className="brand-short-name">Optimizer</span>
+        </span>
       </div>
 
       {/* Segmented Center Navigation Tabs */}
-      <nav className="studio-nav-tabs">
+      <nav className="studio-nav-tabs" aria-label="Main navigation">
         {tabs.map((tab) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;
           return (
             <button
               key={tab.id}
+              type="button"
               onClick={() => setActiveTab(tab.id)}
               className={`studio-nav-tab ${isActive ? 'active' : ''}`}
               title={tab.label}
@@ -56,18 +55,16 @@ export default function Navbar({ activeTab, setActiveTab, dbInfo, onDownload }) 
       </nav>
 
       {/* Right Controls */}
-      <div className="navbar-right-controls" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
 
-        {/* Database Status Badge (When DB is attached) */}
         {hasDb && (
           <div
-            className="navbar-status-badge"
             style={{
               display: 'inline-flex',
               alignItems: 'center',
               gap: '6px',
               padding: '6px 10px',
-              borderRadius: '10px',
+              borderRadius: '8px',
               border: '1px solid #A7F3D0',
               backgroundColor: '#ECFDF5',
               color: '#065F46',
@@ -75,19 +72,19 @@ export default function Navbar({ activeTab, setActiveTab, dbInfo, onDownload }) 
               fontWeight: 600
             }}
           >
-            <span style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: '#10B981', flexShrink: 0 }} />
-            <span className="badge-full-label">{tables.length} Tables Connected</span>
-            <span className="badge-short-label">{tables.length} Tables</span>
+            <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#10B981', flexShrink: 0 }} />
+            <span className="badge-full-label">{tables.length} Tables</span>
+            <span className="badge-short-label">{tables.length}T</span>
           </div>
         )}
 
-        {/* Export SQL Button (When DB is attached) */}
         {hasDb && (
           <button
+            type="button"
             onClick={() => onDownload('sql')}
-            className="btn-primary navbar-export-btn"
-            style={{ padding: '7px 12px' }}
-            title="Download optimized SQL database script"
+            className="btn-primary"
+            style={{ padding: '7px 12px', fontSize: '12.5px' }}
+            title="Download optimized SQL script"
           >
             <DownloadIcon size={14} />
             <span className="export-full-label">Export SQL</span>

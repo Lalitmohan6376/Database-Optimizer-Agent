@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { TrendingUpIcon, PlayIcon, SparklesIcon } from './Icons';
-import { apiFetch } from '../api';
+import { TrendingUpIcon, PlayIcon, LoaderWave, AlertCircleIcon } from './Icons';
+import { apiJson } from '../api';
 
 export default function PredictIndexTab() {
   const [formData, setFormData] = useState({
@@ -68,7 +68,6 @@ export default function PredictIndexTab() {
     e?.preventDefault();
     setLoading(true);
     setError(null);
-    setResult(null);
 
     try {
       const payload = JSON.stringify({
@@ -82,42 +81,35 @@ export default function PredictIndexTab() {
         hardware_config: formData.hardware_config,
         use_case: formData.use_case,
       });
-      const res = await apiFetch('/predict-index', {
+      const data = await apiJson('/predict-index', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: payload,
       });
-      const data = await res.json();
-      if (res.ok) {
-        setResult(data.result);
-      } else {
-        setError(data.detail || 'Prediction failed');
-      }
+      setResult(data.result);
     } catch (err) {
-      setError(err.message);
+      setError(err.message || 'Prediction failed');
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '18px', width: '100%' }}>
+    <div className="animate-fade-up" style={{ display: 'flex', flexDirection: 'column', gap: '16px', width: '100%' }}>
 
-      {/* Presets Header */}
+      {/* Header + Presets */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '12px', borderBottom: '1px solid #E2E8F0', flexWrap: 'wrap', gap: '10px' }}>
         <div>
-          <h3 style={{ fontSize: '17px', fontWeight: 700, color: '#0F172A', margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <TrendingUpIcon size={18} className="text-purple-600" />
-            <span>Index Throughput & Benefit Calculator</span>
+          <h3 style={{ fontSize: '16px', fontWeight: 700, color: '#0F172A', margin: 0 }}>
+            Index Benefit Calculator
           </h3>
-          <p style={{ fontSize: '12px', color: '#64748B', margin: '3px 0 0 0' }}>
-            Calculate expected throughput speedups when creating indexes across database architectures.
+          <p style={{ fontSize: '12.5px', color: '#64748B', margin: '2px 0 0 0' }}>
+            Estimate throughput gain across dataset scale and index architecture.
           </p>
         </div>
 
-        {/* Presets Chips */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-          <span style={{ fontSize: '11px', fontWeight: 600, color: '#64748B' }}>Presets:</span>
+          <span style={{ fontSize: '12px', fontWeight: 500, color: '#64748B' }}>Presets:</span>
           {presets.map((preset, idx) => (
             <button
               key={idx}
@@ -125,21 +117,10 @@ export default function PredictIndexTab() {
               onClick={() => {
                 setFormData(preset.data);
                 setResult(null);
+                setError(null);
               }}
-              style={{
-                fontSize: '11px',
-                fontWeight: 600,
-                padding: '5px 12px',
-                borderRadius: '8px',
-                backgroundColor: '#FFFFFF',
-                border: '1px solid #CBD5E1',
-                color: '#334155',
-                cursor: 'pointer',
-                boxShadow: '0 1px 2px rgba(0,0,0,0.02)',
-                transition: 'all 0.15s ease'
-              }}
-              onMouseOver={(e) => { e.currentTarget.style.backgroundColor = '#FAF5FF'; e.currentTarget.style.borderColor = '#A855F7'; }}
-              onMouseOut={(e) => { e.currentTarget.style.backgroundColor = '#FFFFFF'; e.currentTarget.style.borderColor = '#CBD5E1'; }}
+              className="btn-outline"
+              style={{ padding: '5px 10px', fontSize: '11.5px' }}
             >
               {preset.label}
             </button>
@@ -147,24 +128,18 @@ export default function PredictIndexTab() {
         </div>
       </div>
 
-      {/* Responsive Grid */}
+      {/* Equal-Height Symmetric 2-Column Layout */}
       <div className="simulator-layout-grid">
 
-        {/* Left: Input Form Card */}
-        <form onSubmit={handlePredict} className="studio-card" style={{ padding: '22px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '8px', borderBottom: '1px solid #F1F5F9' }}>
-            <span style={{ fontSize: '12px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', color: '#64748B' }}>
-              Index Architecture Parameters
-            </span>
-            <span style={{ fontSize: '11px', color: '#9333EA', backgroundColor: '#FAF5FF', padding: '2px 8px', borderRadius: '4px', fontWeight: 600 }}>
-              Live Inference
-            </span>
+        {/* Left: Input Card */}
+        <form onSubmit={handlePredict} className="studio-card" style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '16px', height: '100%' }}>
+          <div style={{ paddingBottom: '8px', borderBottom: '1px solid #F1F5F9', fontSize: '12px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', color: '#64748B' }}>
+            Architecture Parameters
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '14px' }}>
-
+          <div className="simulator-fields-grid">
             <div>
-              <label className="input-label">Indexed Columns</label>
+              <label className="input-label">Dimensions / Columns</label>
               <input
                 type="number"
                 value={formData.vector_dimensions}
@@ -187,7 +162,7 @@ export default function PredictIndexTab() {
             </div>
 
             <div>
-              <label className="input-label">Top-K Query Results</label>
+              <label className="input-label">Top-K Results</label>
               <input
                 type="number"
                 value={formData.top_k}
@@ -263,99 +238,93 @@ export default function PredictIndexTab() {
                 <option value="GPU T4">GPU T4 (Accelerated)</option>
               </select>
             </div>
-
           </div>
 
           <button
             type="submit"
             disabled={loading}
             className="btn-primary"
-            style={{ width: '100%', padding: '11px', fontSize: '13px', marginTop: '4px', backgroundColor: '#9333EA' }}
-            onMouseOver={(e) => e.currentTarget.style.backgroundColor = '#7E22CE'}
-            onMouseOut={(e) => e.currentTarget.style.backgroundColor = '#9333EA'}
+            style={{ width: '100%', padding: '10px 14px', marginTop: 'auto' }}
           >
-            <PlayIcon size={15} />
-            <span>{loading ? 'Evaluating Model...' : 'Calculate Index Benefit Score 📈'}</span>
+            {loading ? <LoaderWave size="sm" color="#FFFFFF" /> : <PlayIcon size={14} />}
+            <span>{loading ? 'Evaluating Model...' : 'Calculate Index Benefit'}</span>
           </button>
         </form>
 
-        {/* Right: Prediction Output Card */}
-        <div className="studio-card" style={{ padding: '22px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '8px', borderBottom: '1px solid #F1F5F9' }}>
-            <span style={{ fontSize: '12px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', color: '#64748B' }}>
-              Index Optimization Score
-            </span>
+        {/* Right: Output Card */}
+        <div className="studio-card" style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '16px', height: '100%' }}>
+          <div style={{ paddingBottom: '8px', borderBottom: '1px solid #F1F5F9', fontSize: '12px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', color: '#64748B' }}>
+            Throughput Output
           </div>
 
           {error && (
-            <div style={{ padding: '12px', borderRadius: '10px', backgroundColor: '#FFF1F2', border: '1px solid #FECDD3', color: '#9F1239', fontSize: '12px' }}>
-              {error}
+            <div className="error-banner">
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <AlertCircleIcon size={15} />
+                <span>{error}</span>
+              </div>
             </div>
           )}
 
-          {result !== null && result !== undefined ? (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-              <div style={{ textAlign: 'center', padding: '20px 14px', borderRadius: '14px', backgroundColor: '#FAF5FF', border: '1px solid #F3E8FF', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px' }}>
-                <span style={{ fontSize: '11px', fontWeight: 700, color: '#9333EA', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                  Throughput / Benefit Rating
+          {loading ? (
+            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: '12px', padding: '16px 0' }}>
+              <div className="skeleton-line" style={{ width: '100%', height: '108px', borderRadius: '10px' }} />
+              <div className="skeleton-line" style={{ width: '100%', height: '32px' }} />
+              <div className="skeleton-line" style={{ width: '100%', height: '32px' }} />
+              <div className="skeleton-line" style={{ width: '100%', height: '32px' }} />
+            </div>
+          ) : result !== null && result !== undefined ? (
+            <div className="animate-fade-up" style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '16px' }}>
+              <div style={{ textAlign: 'center', padding: '22px 16px', borderRadius: '10px', backgroundColor: '#EFF6FF', border: '1px solid #BFDBFE', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}>
+                <span style={{ fontSize: '11px', fontWeight: 600, color: '#1D4ED8', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                  Throughput / Benefit Score
                 </span>
-                <div style={{ fontSize: '36px', fontWeight: 800, color: '#7E22CE', fontFamily: 'monospace', letterSpacing: '-0.02em' }}>
+                <div style={{ fontSize: '34px', fontWeight: 700, color: '#0F172A', fontFamily: "'JetBrains Mono', monospace", letterSpacing: '-0.02em' }}>
                   {typeof result === 'number' ? `${result.toFixed(2)} QPS` : String(result)}
                 </div>
                 <span style={{
                   display: 'inline-block',
-                  padding: '3px 12px',
+                  padding: '3px 10px',
                   borderRadius: '9999px',
-                  fontSize: '11px',
-                  fontWeight: 700,
-                  backgroundColor: '#F3E8FF',
-                  color: '#6B21A8',
-                  border: '1px solid #E9D5FF'
+                  fontSize: '11.5px',
+                  fontWeight: 600,
+                  backgroundColor: '#DBEAFE',
+                  color: '#1E40AF',
+                  border: '1px solid #93C5FD'
                 }}>
-                  High Indexing ROI
+                  Estimated Speedup Score
                 </span>
               </div>
 
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '12px' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 12px', borderRadius: '8px', backgroundColor: '#F8FAFC', border: '1px solid #F1F5F9' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '12.5px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', padding: '9px 12px', borderRadius: '8px', backgroundColor: '#F8FAFC', border: '1px solid #F1F5F9' }}>
                   <span style={{ color: '#64748B' }}>Database Engine</span>
-                  <span style={{ fontFamily: 'monospace', fontWeight: 700, color: '#0F172A' }}>{formData.database_engine}</span>
+                  <span style={{ fontFamily: "'JetBrains Mono', monospace", fontWeight: 600, color: '#0F172A' }}>{formData.database_engine}</span>
                 </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 12px', borderRadius: '8px', backgroundColor: '#F8FAFC', border: '1px solid #F1F5F9' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', padding: '9px 12px', borderRadius: '8px', backgroundColor: '#F8FAFC', border: '1px solid #F1F5F9' }}>
                   <span style={{ color: '#64748B' }}>Algorithm</span>
-                  <span style={{ fontFamily: 'monospace', fontWeight: 700, color: '#0F172A' }}>{formData.indexing_algorithm}</span>
+                  <span style={{ fontFamily: "'JetBrains Mono', monospace", fontWeight: 600, color: '#0F172A' }}>{formData.indexing_algorithm}</span>
                 </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 12px', borderRadius: '8px', backgroundColor: '#F8FAFC', border: '1px solid #F1F5F9' }}>
-                  <span style={{ color: '#64748B' }}>Data Volume</span>
-                  <span style={{ fontFamily: 'monospace', fontWeight: 700, color: '#0F172A' }}>{formData.dataset_scale_millions}M Rows</span>
+                <div style={{ display: 'flex', justifyContent: 'space-between', padding: '9px 12px', borderRadius: '8px', backgroundColor: '#F8FAFC', border: '1px solid #F1F5F9' }}>
+                  <span style={{ color: '#64748B' }}>Dataset Volume</span>
+                  <span style={{ fontFamily: "'JetBrains Mono', monospace", fontWeight: 600, color: '#0F172A' }}>{formData.dataset_scale_millions}M Rows</span>
                 </div>
               </div>
             </div>
           ) : (
-            <div style={{ padding: '32px 14px', borderRadius: '14px', backgroundColor: '#F8FAFC', border: '2px dashed #CBD5E1', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}>
-              <TrendingUpIcon size={32} className="text-slate-300" />
-              <p style={{ fontSize: '13px', fontWeight: 600, color: '#475569', margin: 0 }}>
-                Awaiting Index Parameters
+            <div style={{ flex: 1, minHeight: '220px', padding: '28px 16px', borderRadius: '10px', backgroundColor: '#F8FAFC', border: '1px dashed #CBD5E1', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
+              <TrendingUpIcon size={28} className="text-slate-400" />
+              <p style={{ fontSize: '13.5px', fontWeight: 600, color: '#334155', margin: 0 }}>
+                Ready to Evaluate
               </p>
-              <p style={{ fontSize: '12px', color: '#94A3B8', margin: 0, maxWidth: '240px' }}>
-                Select a preset and calculate index benefit scores to evaluate throughput gain.
+              <p style={{ fontSize: '12.5px', color: '#64748B', margin: 0, maxWidth: '240px', lineHeight: 1.5 }}>
+                Select parameters or pick a preset, then click Calculate Index Benefit.
               </p>
             </div>
           )}
-
-          {/* Optimizer Agent Tip */}
-          <div style={{ padding: '12px 16px', borderRadius: '12px', backgroundColor: '#FAF5FF', border: '1px solid #F3E8FF', fontSize: '12px', color: '#581C87', display: 'flex', flexDirection: 'column', gap: '3px' }}>
-            <span style={{ fontWeight: 700, display: 'flex', alignItems: 'center', gap: '5px' }}>
-              <SparklesIcon size={13} className="text-purple-600" /> Recommendation:
-            </span>
-            <p style={{ margin: 0, color: '#6B21A8', lineHeight: 1.45 }}>
-              Compound B-Tree indexes on joined columns avoid temporary disk sort structures, scaling throughput significantly.
-            </p>
-          </div>
         </div>
 
       </div>
-
     </div>
   );
 }

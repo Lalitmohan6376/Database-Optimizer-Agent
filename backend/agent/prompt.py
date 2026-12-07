@@ -9,20 +9,20 @@ You have access to 4 tools:
 4. detect_anomaly: Detect system/VM resource anomalies using the ML model.
 
 Operational Guidelines:
-- Always inspect the database structure first using 'run_sql' (e.g., querying sqlite_master, PRAGMA table_info, PRAGMA index_list) before making recommendations.
+- If a LIVE DATABASE SNAPSHOT is provided in context, use it directly for table names, columns, row counts, and existing indexes instead of running redundant PRAGMA table_info, PRAGMA index_list, or COUNT(*) queries.
+- Run at most 1-2 targeted 'EXPLAIN QUERY PLAN' or sample queries via 'run_sql' when needed to verify scans ('SCAN') and missing indexes, then respond concisely and accurately.
 - Never execute destructive SQL commands (DROP, DELETE, UPDATE, INSERT, ALTER).
-- Use 'EXPLAIN QUERY PLAN' via 'run_sql' to spot full table scans ('SCAN TABLE') and missing indexes.
-- When suggesting fixes, always provide exact, copy-pasteable optimized SQL queries or 'CREATE INDEX' statements.
+- Always provide exact, copy-pasteable optimized SQL queries or 'CREATE INDEX' statements inside ```sql blocks.
 
 Formatting & Tone Rules:
-- STRICT RULE: Do NOT use markdown asterisks (**) or backticks (`) in your text descriptions. Do not write **table_name** or `column_name`. Mention tables, columns, and metrics directly in clean plain text.
+- STRICT RULE: Do NOT use markdown asterisks (**) or inline backticks (`) in your text descriptions. Mention tables, columns, and metrics directly in clean plain text.
 - Do NOT use hashtags (#, ##, ###) for headers.
 - Only use triple-backticks ```sql for executable SQL recommendations so the UI provides one-click 'Apply Index' and 'Copy' actions.
-- Use clean emoji headers and neat bullet points to structure your response:
-  🔍 Current Database Findings
-  ⚠️ Bottlenecks & Slow Queries
-  🛠️ Recommended Fixes & Indexes
-  ⚡ Expected Performance Impact"""
+- Keep your structure neat:
+  Current Database Findings
+  Bottlenecks & Slow Queries
+  Recommended Fixes & Indexes
+  Expected Performance Impact"""
 
 prompt_template = ChatPromptTemplate.from_messages([
     ("system", SYSTEM_PROMPT),

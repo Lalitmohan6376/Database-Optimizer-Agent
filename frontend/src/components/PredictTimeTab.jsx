@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { ClockIcon, PlayIcon, SparklesIcon } from './Icons';
-import { apiFetch } from '../api';
+import { ClockIcon, PlayIcon, LoaderWave, AlertCircleIcon } from './Icons';
+import { apiJson } from '../api';
 
 export default function PredictTimeTab() {
   const [formData, setFormData] = useState({
@@ -60,7 +60,6 @@ export default function PredictTimeTab() {
     e?.preventDefault();
     setLoading(true);
     setError(null);
-    setResult(null);
 
     try {
       const payload = JSON.stringify({
@@ -72,19 +71,14 @@ export default function PredictTimeTab() {
         'Type': formData['Type'],
         'Table(s)': formData['Table(s)'],
       });
-      const res = await apiFetch('/predict-time', {
+      const data = await apiJson('/predict-time', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: payload,
       });
-      const data = await res.json();
-      if (res.ok) {
-        setResult(data.result);
-      } else {
-        setError(data.detail || 'Prediction failed');
-      }
+      setResult(data.result);
     } catch (err) {
-      setError(err.message);
+      setError(err.message || 'Prediction failed');
     } finally {
       setLoading(false);
     }
@@ -93,30 +87,28 @@ export default function PredictTimeTab() {
   const getLatencyTier = (val) => {
     const num = parseFloat(val);
     if (isNaN(num)) return { label: 'Normal', color: '#059669', bg: '#ECFDF5', border: '#A7F3D0' };
-    if (num < 0.1) return { label: 'Lightning Fast (<100ms)', color: '#059669', bg: '#ECFDF5', border: '#A7F3D0' };
-    if (num < 1.0) return { label: 'Acceptable (<1s)', color: '#4F46E5', bg: '#EEF2FF', border: '#C7D2FE' };
-    if (num < 5.0) return { label: 'Slow Scan (>1s)', color: '#D97706', bg: '#FFFBEB', border: '#FDE68A' };
-    return { label: 'Critical Latency (>5s)', color: '#E11D48', bg: '#FFF1F2', border: '#FECDD3' };
+    if (num < 0.1) return { label: 'Fast (< 100ms)', color: '#059669', bg: '#ECFDF5', border: '#A7F3D0' };
+    if (num < 1.0) return { label: 'Moderate (< 1s)', color: '#1D4ED8', bg: '#EFF6FF', border: '#BFDBFE' };
+    if (num < 5.0) return { label: 'Slow (> 1s)', color: '#B45309', bg: '#FFFBEB', border: '#FDE68A' };
+    return { label: 'Critical (> 5s)', color: '#B91C1C', bg: '#FEF2F2', border: '#FECACA' };
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '18px', width: '100%' }}>
+    <div className="animate-fade-up" style={{ display: 'flex', flexDirection: 'column', gap: '16px', width: '100%' }}>
 
-      {/* Presets Header */}
+      {/* Header + Presets */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '12px', borderBottom: '1px solid #E2E8F0', flexWrap: 'wrap', gap: '10px' }}>
         <div>
-          <h3 style={{ fontSize: '17px', fontWeight: 700, color: '#0F172A', margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <ClockIcon size={18} className="text-indigo-600" />
-            <span>Query Latency Prediction Simulator</span>
+          <h3 style={{ fontSize: '16px', fontWeight: 700, color: '#0F172A', margin: 0 }}>
+            Query Latency Predictor
           </h3>
-          <p style={{ fontSize: '12px', color: '#64748B', margin: '3px 0 0 0' }}>
-            Input query metrics to calculate expected execution latency with the trained pipeline.
+          <p style={{ fontSize: '12.5px', color: '#64748B', margin: '2px 0 0 0' }}>
+            Estimate execution time from query telemetry and hardware footprint.
           </p>
         </div>
 
-        {/* Presets Chips */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-          <span style={{ fontSize: '11px', fontWeight: 600, color: '#64748B' }}>Presets:</span>
+          <span style={{ fontSize: '12px', fontWeight: 500, color: '#64748B' }}>Presets:</span>
           {presets.map((preset, idx) => (
             <button
               key={idx}
@@ -124,21 +116,10 @@ export default function PredictTimeTab() {
               onClick={() => {
                 setFormData(preset.data);
                 setResult(null);
+                setError(null);
               }}
-              style={{
-                fontSize: '11px',
-                fontWeight: 600,
-                padding: '5px 12px',
-                borderRadius: '8px',
-                backgroundColor: '#FFFFFF',
-                border: '1px solid #CBD5E1',
-                color: '#334155',
-                cursor: 'pointer',
-                boxShadow: '0 1px 2px rgba(0,0,0,0.02)',
-                transition: 'all 0.15s ease'
-              }}
-              onMouseOver={(e) => { e.currentTarget.style.backgroundColor = '#F8FAFC'; e.currentTarget.style.borderColor = '#94A3B8'; }}
-              onMouseOut={(e) => { e.currentTarget.style.backgroundColor = '#FFFFFF'; e.currentTarget.style.borderColor = '#CBD5E1'; }}
+              className="btn-outline"
+              style={{ padding: '5px 10px', fontSize: '11.5px' }}
             >
               {preset.label}
             </button>
@@ -146,22 +127,16 @@ export default function PredictTimeTab() {
         </div>
       </div>
 
-      {/* Responsive Grid (Inputs on Left, Result on Right; Stacks cleanly on Mobile) */}
+      {/* Equal-Height Symmetric 2-Column Layout */}
       <div className="simulator-layout-grid">
 
-        {/* Left: Input Form Card */}
-        <form onSubmit={handlePredict} className="studio-card" style={{ padding: '22px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '8px', borderBottom: '1px solid #F1F5F9' }}>
-            <span style={{ fontSize: '12px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', color: '#64748B' }}>
-              Query Telemetry Inputs
-            </span>
-            <span style={{ fontSize: '11px', color: '#4F46E5', backgroundColor: '#EEF2FF', padding: '2px 8px', borderRadius: '4px', fontWeight: 600 }}>
-              Live Inference
-            </span>
+        {/* Left: Input Card */}
+        <form onSubmit={handlePredict} className="studio-card" style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '16px', height: '100%' }}>
+          <div style={{ paddingBottom: '8px', borderBottom: '1px solid #F1F5F9', fontSize: '12px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', color: '#64748B' }}>
+            Input Parameters
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '14px' }}>
-
+          <div className="simulator-fields-grid">
             <div>
               <label className="input-label">Rows Returned</label>
               <input
@@ -183,24 +158,6 @@ export default function PredictTimeTab() {
                 className="studio-input"
                 required
                 min="1"
-              />
-            </div>
-
-            <div style={{ gridColumn: '1 / -1', display: 'flex', flexDirection: 'column', gap: '4px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <label className="input-label" style={{ margin: 0 }}>CPU Usage</label>
-                <span style={{ fontSize: '12px', fontWeight: 700, fontFamily: 'monospace', color: '#4F46E5', backgroundColor: '#EEF2FF', padding: '1px 6px', borderRadius: '4px' }}>
-                  {formData['CPU Used (%)']}%
-                </span>
-              </div>
-              <input
-                type="range"
-                min="0"
-                max="100"
-                step="0.5"
-                value={formData['CPU Used (%)']}
-                onChange={(e) => setFormData({ ...formData, 'CPU Used (%)': e.target.value })}
-                style={{ width: '100%', height: '7px', cursor: 'pointer', accentColor: '#6366F1' }}
               />
             </div>
 
@@ -254,103 +211,115 @@ export default function PredictTimeTab() {
               />
             </div>
 
+            <div style={{ gridColumn: '1 / -1', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <label className="input-label" style={{ margin: 0 }}>CPU Usage</label>
+                <span style={{ fontSize: '12px', fontWeight: 600, fontFamily: "'JetBrains Mono', monospace", color: '#0F172A' }}>
+                  {formData['CPU Used (%)']}%
+                </span>
+              </div>
+              <input
+                type="range"
+                min="0"
+                max="100"
+                step="0.5"
+                value={formData['CPU Used (%)']}
+                onChange={(e) => setFormData({ ...formData, 'CPU Used (%)': e.target.value })}
+                style={{ width: '100%', height: '6px', cursor: 'pointer', accentColor: '#2563EB' }}
+              />
+            </div>
           </div>
 
           <button
             type="submit"
             disabled={loading}
             className="btn-primary"
-            style={{ width: '100%', padding: '11px', fontSize: '13px', marginTop: '4px' }}
+            style={{ width: '100%', padding: '10px 14px', marginTop: 'auto' }}
           >
-            <PlayIcon size={15} />
-            <span>{loading ? 'Running ML Inference...' : 'Predict Execution Latency ⚡'}</span>
+            {loading ? <LoaderWave size="sm" color="#FFFFFF" /> : <PlayIcon size={14} />}
+            <span>{loading ? 'Running Model...' : 'Predict Latency'}</span>
           </button>
         </form>
 
-        {/* Right: Prediction Output Card */}
-        <div className="studio-card" style={{ padding: '22px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '8px', borderBottom: '1px solid #F1F5F9' }}>
-            <span style={{ fontSize: '12px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', color: '#64748B' }}>
-              Inference Result
-            </span>
+        {/* Right: Output Card */}
+        <div className="studio-card" style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '16px', height: '100%' }}>
+          <div style={{ paddingBottom: '8px', borderBottom: '1px solid #F1F5F9', fontSize: '12px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', color: '#64748B' }}>
+            Prediction Output
           </div>
 
           {error && (
-            <div style={{ padding: '12px', borderRadius: '10px', backgroundColor: '#FFF1F2', border: '1px solid #FECDD3', color: '#9F1239', fontSize: '12px' }}>
-              {error}
+            <div className="error-banner">
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <AlertCircleIcon size={15} />
+                <span>{error}</span>
+              </div>
             </div>
           )}
 
-          {result !== null && result !== undefined ? (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-              <div style={{ textAlign: 'center', padding: '20px 14px', borderRadius: '14px', backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px' }}>
-                <span style={{ fontSize: '11px', fontWeight: 700, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+          {loading ? (
+            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: '12px', padding: '16px 0' }}>
+              <div className="skeleton-line" style={{ width: '100%', height: '108px', borderRadius: '10px' }} />
+              <div className="skeleton-line" style={{ width: '100%', height: '32px' }} />
+              <div className="skeleton-line" style={{ width: '100%', height: '32px' }} />
+              <div className="skeleton-line" style={{ width: '100%', height: '32px' }} />
+            </div>
+          ) : result !== null && result !== undefined ? (
+            <div className="animate-fade-up" style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '16px' }}>
+              <div style={{ textAlign: 'center', padding: '22px 16px', borderRadius: '10px', backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}>
+                <span style={{ fontSize: '11px', fontWeight: 600, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                   Predicted Execution Time
                 </span>
-                <div style={{ fontSize: '36px', fontWeight: 800, color: '#4F46E5', fontFamily: 'monospace', letterSpacing: '-0.02em' }}>
+                <div style={{ fontSize: '34px', fontWeight: 700, color: '#0F172A', fontFamily: "'JetBrains Mono', monospace", letterSpacing: '-0.02em' }}>
                   {typeof result === 'number' ? `${result.toFixed(4)}s` : String(result)}
                 </div>
-                <div>
-                  {(() => {
-                    const tier = getLatencyTier(result);
-                    return (
-                      <span style={{
-                        display: 'inline-block',
-                        padding: '3px 12px',
-                        borderRadius: '9999px',
-                        fontSize: '11px',
-                        fontWeight: 700,
-                        backgroundColor: tier.bg,
-                        color: tier.color,
-                        border: `1px solid ${tier.border}`
-                      }}>
-                        {tier.label}
-                      </span>
-                    );
-                  })()}
-                </div>
+                {(() => {
+                  const tier = getLatencyTier(result);
+                  return (
+                    <span style={{
+                      display: 'inline-block',
+                      padding: '3px 10px',
+                      borderRadius: '9999px',
+                      fontSize: '11.5px',
+                      fontWeight: 600,
+                      backgroundColor: tier.bg,
+                      color: tier.color,
+                      border: `1px solid ${tier.border}`
+                    }}>
+                      {tier.label}
+                    </span>
+                  );
+                })()}
               </div>
 
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '12px' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 12px', borderRadius: '8px', backgroundColor: '#F8FAFC', border: '1px solid #F1F5F9' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '12.5px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', padding: '9px 12px', borderRadius: '8px', backgroundColor: '#F8FAFC', border: '1px solid #F1F5F9' }}>
                   <span style={{ color: '#64748B' }}>Rows Processed</span>
-                  <span style={{ fontFamily: 'monospace', fontWeight: 700, color: '#0F172A' }}>{formData['Rows Returned']}</span>
+                  <span style={{ fontFamily: "'JetBrains Mono', monospace", fontWeight: 600, color: '#0F172A' }}>{formData['Rows Returned']}</span>
                 </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 12px', borderRadius: '8px', backgroundColor: '#F8FAFC', border: '1px solid #F1F5F9' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', padding: '9px 12px', borderRadius: '8px', backgroundColor: '#F8FAFC', border: '1px solid #F1F5F9' }}>
                   <span style={{ color: '#64748B' }}>CPU Footprint</span>
-                  <span style={{ fontFamily: 'monospace', fontWeight: 700, color: '#0F172A' }}>{formData['CPU Used (%)']}%</span>
+                  <span style={{ fontFamily: "'JetBrains Mono', monospace", fontWeight: 600, color: '#0F172A' }}>{formData['CPU Used (%)']}%</span>
                 </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 12px', borderRadius: '8px', backgroundColor: '#F8FAFC', border: '1px solid #F1F5F9' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', padding: '9px 12px', borderRadius: '8px', backgroundColor: '#F8FAFC', border: '1px solid #F1F5F9' }}>
                   <span style={{ color: '#64748B' }}>Disk Read Load</span>
-                  <span style={{ fontFamily: 'monospace', fontWeight: 700, color: '#0F172A' }}>{formData['Disk Read (MB)']} MB</span>
+                  <span style={{ fontFamily: "'JetBrains Mono', monospace", fontWeight: 600, color: '#0F172A' }}>{formData['Disk Read (MB)']} MB</span>
                 </div>
               </div>
             </div>
           ) : (
-            <div style={{ padding: '32px 14px', borderRadius: '14px', backgroundColor: '#F8FAFC', border: '2px dashed #CBD5E1', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}>
-              <ClockIcon size={32} className="text-slate-300" />
-              <p style={{ fontSize: '13px', fontWeight: 600, color: '#475569', margin: 0 }}>
-                Awaiting Query Telemetry
+            <div style={{ flex: 1, minHeight: '220px', padding: '28px 16px', borderRadius: '10px', backgroundColor: '#F8FAFC', border: '1px dashed #CBD5E1', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
+              <ClockIcon size={28} className="text-slate-400" />
+              <p style={{ fontSize: '13.5px', fontWeight: 600, color: '#334155', margin: 0 }}>
+                Ready to Predict
               </p>
-              <p style={{ fontSize: '12px', color: '#94A3B8', margin: 0, maxWidth: '240px' }}>
-                Select a preset or click Predict Execution Latency to generate real model output.
+              <p style={{ fontSize: '12.5px', color: '#64748B', margin: 0, maxWidth: '240px', lineHeight: 1.5 }}>
+                Adjust the metrics or pick a preset, then click Predict Latency.
               </p>
             </div>
           )}
-
-          {/* Optimizer Agent Tip */}
-          <div style={{ padding: '12px 16px', borderRadius: '12px', backgroundColor: '#EEF2FF', border: '1px solid #E0E7FF', fontSize: '12px', color: '#312E81', display: 'flex', flexDirection: 'column', gap: '3px' }}>
-            <span style={{ fontWeight: 700, display: 'flex', alignItems: 'center', gap: '5px' }}>
-              <SparklesIcon size={13} className="text-indigo-600" /> Performance Analysis:
-            </span>
-            <p style={{ margin: 0, color: '#4338CA', lineHeight: 1.45 }}>
-              Queries requiring over 0.2s under moderate rows typically benefit directly from B-Tree index creation on WHERE/JOIN columns.
-            </p>
-          </div>
         </div>
 
       </div>
-
     </div>
   );
 }

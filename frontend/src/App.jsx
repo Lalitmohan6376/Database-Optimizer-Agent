@@ -3,16 +3,52 @@ import Navbar from './components/Navbar';
 import OptimizerChatTab from './components/OptimizerChatTab';
 import DatabaseStudioTab from './components/DatabaseStudioTab';
 import PerformanceMLTab from './components/PerformanceMLTab';
-import { apiFetch, getApiDownloadUrl } from './api';
+import { LoaderRing, AlertCircleIcon, CloseIcon } from './components/Icons';
+import { apiFetch, apiJson, getApiDownloadUrl } from './api';
 
-export default function App() {
+class AppErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false, message: '' };
+  }
+
+  static getDerivedStateFromError(error) {
+    return { hasError: true, message: error?.message || 'Unexpected interface error' };
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div style={{ minHeight: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px', backgroundColor: '#F8FAFC' }}>
+          <div className="studio-card" style={{ maxWidth: '460px', width: '100%', padding: '28px', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '12px' }}>
+            <div style={{ width: '44px', height: '44px', borderRadius: '12px', backgroundColor: '#FEF2F2', color: '#DC2626', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <AlertCircleIcon size={22} />
+            </div>
+            <h2 style={{ fontSize: '17px', fontWeight: 700, color: '#0F172A' }}>Something went wrong</h2>
+            <p style={{ fontSize: '13px', color: '#64748B', lineHeight: 1.5 }}>{this.state.message}</p>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="btn-primary"
+            >
+              Reload Studio
+            </button>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+function AppContent() {
   const [activeTab, setActiveTab] = useState('chat');
   const [dbInfo, setDbInfo] = useState({ tables: [], suggested_questions: [] });
   const [initialQuestion, setInitialQuestion] = useState(null);
-  const [isUploading, setIsUploading] = useState(false);
+  const [uploadState, setUploadState] = useState({ active: false, fileName: '', stage: '' });
+  const [globalError, setGlobalError] = useState(null);
   const fileInputRef = useRef(null);
 
-  // Persistent Chat Messages (Survives tab switching and page refresh)
   const [chatMessages, setChatMessages] = useState(() => {
     try {
       const saved = sessionStorage.getItem('optimizer_chat_messages');
@@ -25,25 +61,22 @@ export default function App() {
   useEffect(() => {
     try {
       sessionStorage.setItem('optimizer_chat_messages', JSON.stringify(chatMessages));
-    } catch (e) {
-      console.warn('Failed to save chat to sessionStorage:', e);
+    } catch {
+      // Ignore storage quota errors
     }
   }, [chatMessages]);
 
   const fetchTables = useCallback(async () => {
     try {
-      const res = await apiFetch('/tables-info');
-      if (res && res.ok) {
-        const data = await res.json();
-        if (data.connected && data.tables && data.tables.length > 0) {
-          setDbInfo({
-            tables: data.tables.map((t) => t.name),
-            suggested_questions: data.tables.map((t) => `How can I optimize the '${t.name}' table?`),
-          });
-        }
+      const data = await apiJson('/tables-info', { timeoutMs: 25000, retries: 0 });
+      if (data.connected && Array.isArray(data.tables) && data.tables.length > 0) {
+        setDbInfo({
+          tables: data.tables.map((t) => t.name),
+          suggested_questions: data.tables.map((t) => `How can I optimize the '${t.name}' table?`),
+        });
       }
-    } catch (e) {
-      console.log('Backend not connected or no database loaded yet:', e.message);
+    } catch {
+      // Initial cold check silently skipped until user interacts
     }
   }, []);
 
@@ -59,30 +92,33 @@ export default function App() {
 
   const handleUploadFile = async (file) => {
     if (!file) return;
-    setIsUploading(true);
+    setGlobalError(null);
+    setUploadState({
+      active: true,
+      fileName: file.name,
+      stage: 'Uploading database and parsing SQLite schema...'
+    });
 
     const formData = new FormData();
     formData.append('file', file);
 
     try {
-      const res = await apiFetch('/upload-db', {
+      const data = await apiJson('/upload-db', {
         method: 'POST',
         body: formData,
+        timeoutMs: 75000,
+        retries: 1,
+        onRetry: (msg) => setUploadState((prev) => ({ ...prev, stage: msg })),
       });
 
-      if (!res.ok) {
-        const errorData = await res.json().catch(() => ({}));
-        throw new Error(errorData.detail || errorData.error || `Server responded with HTTP ${res.status}`);
-      }
-
-      const data = await res.json();
+      setUploadState((prev) => ({ ...prev, stage: 'Loading tables into studio...' }));
       setDbInfo(data);
       fetchTables();
       setActiveTab('chat');
     } catch (err) {
-      alert(`Upload failed: ${err.message}.\n\nPlease ensure the backend server is reachable.`);
+      setGlobalError(`Database upload failed: ${err.message}`);
     } finally {
-      setIsUploading(false);
+      setUploadState({ active: false, fileName: '', stage: '' });
     }
   };
 
@@ -97,13 +133,13 @@ export default function App() {
   };
 
   const handleResetDb = async () => {
+    setGlobalError(null);
     try {
-      const res = await apiFetch('/reset-db', { method: 'POST' });
+      const res = await apiFetch('/reset-db', { method: 'POST', timeoutMs: 20000, retries: 0 });
       if (res && res.ok) {
         setDbInfo({ tables: [], suggested_questions: [] });
       }
-    } catch (e) {
-      console.error('Failed to reset database:', e);
+    } catch {
       setDbInfo({ tables: [], suggested_questions: [] });
     }
     setChatMessages([]);
@@ -117,7 +153,6 @@ export default function App() {
   return (
     <div style={{ height: '100%', width: '100%', display: 'flex', flexDirection: 'column', backgroundColor: '#F8FAFC' }}>
 
-      {/* Hidden Global File Input */}
       <input
         type="file"
         ref={fileInputRef}
@@ -131,36 +166,57 @@ export default function App() {
         style={{ display: 'none' }}
       />
 
-      {/* Uploading Overlay */}
-      {isUploading && (
-        <div style={{
-          position: 'fixed',
-          inset: 0,
-          backgroundColor: 'rgba(15, 23, 42, 0.45)',
-          backdropFilter: 'blur(4px)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          zIndex: 100
-        }}>
-          <div style={{
-            backgroundColor: '#FFFFFF',
-            padding: '24px 32px',
-            borderRadius: '18px',
+      {/* Smooth Animated Upload Modal */}
+      {uploadState.active && (
+        <div
+          className="animate-fade-up"
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(15, 23, 42, 0.42)',
+            backdropFilter: 'blur(4px)',
             display: 'flex',
             alignItems: 'center',
-            gap: '14px',
-            boxShadow: '0 20px 40px rgba(0, 0, 0, 0.15)'
-          }}>
-            <div className="brand-dot" />
-            <span style={{ fontSize: '14px', fontWeight: 700, color: '#0F172A' }}>
-              Importing and auditing SQLite database...
-            </span>
+            justifyContent: 'center',
+            padding: '16px',
+            zIndex: 100
+          }}
+        >
+          <div
+            className="studio-card"
+            style={{
+              maxWidth: '400px',
+              width: '100%',
+              padding: '28px 24px',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              textAlign: 'center',
+              gap: '14px',
+              boxShadow: '0 20px 45px rgba(15, 23, 42, 0.2)'
+            }}
+          >
+            <LoaderRing size={42} color="#2563EB" />
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+              <span style={{ fontSize: '15px', fontWeight: 700, color: '#0F172A' }}>
+                Importing Database
+              </span>
+              {uploadState.fileName && (
+                <span style={{ fontSize: '12px', fontFamily: "'JetBrains Mono', monospace", color: '#2563EB', fontWeight: 500 }}>
+                  {uploadState.fileName}
+                </span>
+              )}
+              <span style={{ fontSize: '12.5px', color: '#64748B', marginTop: '2px' }}>
+                {uploadState.stage}
+              </span>
+            </div>
+            <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '6px', marginTop: '4px' }}>
+              <div className="skeleton-line" style={{ width: '100%', height: '6px' }} />
+            </div>
           </div>
         </div>
       )}
 
-      {/* Top Navbar */}
       <Navbar
         activeTab={activeTab}
         setActiveTab={setActiveTab}
@@ -168,7 +224,26 @@ export default function App() {
         onDownload={handleDownload}
       />
 
-      {/* Main Tab Views (100% width, unblocked natural scroll, persistent state) */}
+      {/* Non-blocking Global Error Banner */}
+      {globalError && (
+        <div style={{ padding: '10px 16px 0 16px', maxWidth: '1000px', width: '100%', margin: '0 auto' }}>
+          <div className="error-banner">
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <AlertCircleIcon size={16} />
+              <span>{globalError}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setGlobalError(null)}
+              style={{ background: 'transparent', border: 'none', color: '#991B1B', cursor: 'pointer', padding: '2px', display: 'flex' }}
+              aria-label="Dismiss error"
+            >
+              <CloseIcon size={15} />
+            </button>
+          </div>
+        </div>
+      )}
+
       <main style={{ flex: 1, minHeight: 0, width: '100%', position: 'relative', overflow: 'hidden' }}>
 
         <div style={{ display: activeTab === 'chat' ? 'flex' : 'none', height: '100%', width: '100%', flexDirection: 'column' }}>
@@ -196,5 +271,13 @@ export default function App() {
       </main>
 
     </div>
+  );
+}
+
+export default function App() {
+  return (
+    <AppErrorBoundary>
+      <AppContent />
+    </AppErrorBoundary>
   );
 }

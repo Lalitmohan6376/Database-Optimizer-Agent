@@ -10,32 +10,31 @@ import {
   CopyIcon,
   CheckIcon,
   PlayIcon,
-  SparklesIcon,
   UploadIcon,
-  TrashIcon
+  TrashIcon,
+  LoaderWave,
+  AlertCircleIcon,
+  RefreshIcon
 } from './Icons';
-import { apiFetch } from '../api';
+import { apiJson } from '../api';
 
 function renderInlineContent(text) {
   if (!text) return null;
 
-  // Split by **bold**, `code`, or *italic*
   const tokens = text.split(/(\*\*[^*]+?\*\*|`[^`]+?`|\*[^*]+?\*)/g);
 
   return tokens.map((token, idx) => {
     if (!token) return null;
 
-    // Bold: **text** -> remove asterisks, render clean bold
     if (token.startsWith('**') && token.endsWith('**') && token.length >= 4) {
       const boldText = token.slice(2, -2).trim();
       return (
-        <strong key={idx} style={{ color: '#0F172A', fontWeight: 650 }}>
+        <strong key={idx} style={{ color: '#0F172A', fontWeight: 600 }}>
           {boldText}
         </strong>
       );
     }
 
-    // Inline Code: `code` -> remove backticks, render clean styled pill
     if (token.startsWith('`') && token.endsWith('`') && token.length >= 2) {
       const codeText = token.slice(1, -1).trim();
       return (
@@ -43,12 +42,12 @@ function renderInlineContent(text) {
           key={idx}
           style={{
             backgroundColor: '#F1F5F9',
-            color: '#4338CA',
+            color: '#0F172A',
             padding: '2px 6px',
             borderRadius: '5px',
             fontSize: '12.5px',
-            fontFamily: 'monospace',
-            fontWeight: 600,
+            fontFamily: "'JetBrains Mono', monospace",
+            fontWeight: 500,
             border: '1px solid #E2E8F0',
             wordBreak: 'break-all',
           }}
@@ -58,17 +57,15 @@ function renderInlineContent(text) {
       );
     }
 
-    // Italic: *text*
     if (token.startsWith('*') && token.endsWith('*') && token.length >= 2) {
       const italicText = token.slice(1, -1).trim();
       return (
-        <span key={idx} style={{ color: '#1E293B', fontStyle: 'italic' }}>
+        <span key={idx} style={{ color: '#334155', fontStyle: 'italic' }}>
           {italicText}
         </span>
       );
     }
 
-    // Regular text: clean any stray markdown asterisks or backticks completely
     const cleanText = token.replace(/[*`]/g, '');
     return <span key={idx}>{cleanText}</span>;
   });
@@ -78,33 +75,32 @@ function renderTextBlock(block, blockIndex) {
   const lines = block.split('\n');
 
   return (
-    <div key={blockIndex} style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
+    <div key={blockIndex} style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
       {lines.map((rawLine, lineIndex) => {
         const line = rawLine.trim();
         if (!line) {
           return <div key={lineIndex} style={{ height: '6px' }} />;
         }
 
-        // Section header with emoji or markdown header ###
         const isHeader =
           /^[#]{1,4}\s+/.test(line) ||
           /^(🔍|⚠️|🛠|⚡|✅|📊|📌|💡|❌|🚀|🎯)/u.test(line) ||
           /^(Current Database Findings|Bottlenecks & Slow Queries|Recommended Fixes|Expected Performance Impact)/i.test(line);
 
         if (isHeader) {
-          const headerClean = line.replace(/^[#]{1,4}\s+/, '');
+          const headerClean = line
+            .replace(/^[#]{1,4}\s+/, '')
+            .replace(/^(?:🔍|⚠️|🛠️|🛠|⚡|✅|📊|📌|💡|❌|🚀|🎯)\s*/u, '');
           return (
             <div
               key={lineIndex}
               style={{
-                fontSize: '14.5px',
+                fontSize: '14px',
                 fontWeight: 700,
                 color: '#0F172A',
                 marginTop: lineIndex === 0 ? '2px' : '10px',
-                marginBottom: '4px',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px',
+                marginBottom: '2px',
+                letterSpacing: '-0.01em'
               }}
             >
               {renderInlineContent(headerClean)}
@@ -112,7 +108,6 @@ function renderTextBlock(block, blockIndex) {
           );
         }
 
-        // Bullet point: - item, * item, • item
         const isBullet = /^[-*•]\s+/.test(line);
         if (isBullet) {
           const bulletText = line.replace(/^[-*•]\s+/, '');
@@ -123,14 +118,14 @@ function renderTextBlock(block, blockIndex) {
                 display: 'flex',
                 alignItems: 'flex-start',
                 gap: '8px',
-                margin: '2px 0 2px 4px',
+                margin: '2px 0 2px 2px',
                 lineHeight: 1.6,
               }}
             >
               <span
                 style={{
-                  color: '#6366F1',
-                  fontWeight: 800,
+                  color: '#2563EB',
+                  fontWeight: 700,
                   fontSize: '14px',
                   lineHeight: '22px',
                   userSelect: 'none',
@@ -146,9 +141,8 @@ function renderTextBlock(block, blockIndex) {
           );
         }
 
-        // Regular paragraph line
         return (
-          <p key={lineIndex} style={{ margin: '3px 0', lineHeight: 1.6, color: '#334155' }}>
+          <p key={lineIndex} style={{ margin: '2px 0', lineHeight: 1.6, color: '#334155' }}>
             {renderInlineContent(line)}
           </p>
         );
@@ -175,15 +169,15 @@ function FormattedMessage({ content, onApplySql }) {
     try {
       await onApplySql(code);
       setAppliedIndices((prev) => new Set(prev).add(index));
-    } catch (e) {
-      console.error(e);
+    } catch {
+      // Handled by parent toast
     } finally {
       setApplyingIndex(null);
     }
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', fontSize: '14px', lineHeight: 1.6, color: '#1E293B' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', fontSize: '13.5px', lineHeight: 1.6, color: '#1E293B' }}>
       {parts.map((part, idx) => {
         if (part.startsWith('```')) {
           const cleanCode = part.replace(/^```(?:sql)?\s*/i, '').replace(/```$/, '').trim();
@@ -192,13 +186,14 @@ function FormattedMessage({ content, onApplySql }) {
           const isApplying = applyingIndex === idx;
 
           return (
-            <div key={idx} style={{ margin: '10px 0', borderRadius: '12px', overflow: 'hidden', border: '1px solid #E2E8F0', backgroundColor: '#0F172A', boxShadow: '0 4px 12px rgba(0,0,0,0.08)', maxWidth: '100%' }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '9px 12px', backgroundColor: '#090D16', borderBottom: '1px solid #1E293B', fontSize: '12px', flexWrap: 'wrap', gap: '6px' }}>
-                <span style={{ fontFamily: 'monospace', color: '#818CF8', fontWeight: 650, display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11.5px' }}>
-                  ⚡ Recommended SQL Optimization
+            <div key={idx} style={{ margin: '8px 0', borderRadius: '10px', overflow: 'hidden', border: '1px solid #1E293B', backgroundColor: '#0F172A', maxWidth: '100%' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 12px', backgroundColor: '#0B1120', borderBottom: '1px solid #1E293B', fontSize: '12px', flexWrap: 'wrap', gap: '8px' }}>
+                <span style={{ fontFamily: "'JetBrains Mono', monospace", color: '#94A3B8', fontWeight: 600, fontSize: '11.5px' }}>
+                  SQL Recommendation
                 </span>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
                   <button
+                    type="button"
                     onClick={() => handleCopy(cleanCode, idx)}
                     style={{ display: 'flex', alignItems: 'center', gap: '4px', padding: '4px 9px', borderRadius: '6px', backgroundColor: '#1E293B', color: '#E2E8F0', border: 'none', cursor: 'pointer', fontSize: '11px', fontWeight: 600 }}
                   >
@@ -207,6 +202,7 @@ function FormattedMessage({ content, onApplySql }) {
                   </button>
 
                   <button
+                    type="button"
                     onClick={() => handleApply(cleanCode, idx)}
                     disabled={isApplied || isApplying}
                     style={{
@@ -216,19 +212,19 @@ function FormattedMessage({ content, onApplySql }) {
                       padding: '4px 11px',
                       borderRadius: '6px',
                       fontSize: '11px',
-                      fontWeight: 700,
+                      fontWeight: 600,
                       cursor: isApplied || isApplying ? 'not-allowed' : 'pointer',
                       border: 'none',
-                      backgroundColor: isApplied ? '#064E3B' : '#6366F1',
-                      color: isApplied ? '#6EE7B7' : '#FFFFFF',
+                      backgroundColor: isApplied ? '#065F46' : '#2563EB',
+                      color: isApplied ? '#A7F3D0' : '#FFFFFF',
                     }}
                   >
-                    <PlayIcon size={11} />
-                    <span>{isApplying ? 'Applying...' : isApplied ? 'Applied ✓' : 'Apply Index ⚡'}</span>
+                    {isApplying ? <LoaderWave size="sm" color="#FFFFFF" /> : <PlayIcon size={11} />}
+                    <span>{isApplying ? 'Applying' : isApplied ? 'Applied' : 'Apply Index'}</span>
                   </button>
                 </div>
               </div>
-              <pre style={{ margin: 0, padding: '14px', fontSize: '12.5px', fontFamily: 'monospace', color: '#6EE7B7', overflowX: 'auto', backgroundColor: '#0F172A' }}>
+              <pre style={{ margin: 0, padding: '13px 14px', fontSize: '12.5px', fontFamily: "'JetBrains Mono', monospace", color: '#E2E8F0', overflowX: 'auto', backgroundColor: '#0F172A' }}>
                 <code>{cleanCode}</code>
               </pre>
             </div>
@@ -240,6 +236,12 @@ function FormattedMessage({ content, onApplySql }) {
     </div>
   );
 }
+
+const THINKING_STAGES = [
+  'Reading table schemas and indexes...',
+  'Inspecting execution plan bottlenecks...',
+  'Preparing index and query recommendations...'
+];
 
 export default function OptimizerChatTab({
   dbInfo,
@@ -255,6 +257,7 @@ export default function OptimizerChatTab({
   const setMessages = setExternalMessages || setInternalMessages;
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
+  const [loadingStage, setLoadingStage] = useState(THINKING_STAGES[0]);
   const [isListening, setIsListening] = useState(false);
   const [toast, setToast] = useState(null);
   const messagesEndRef = useRef(null);
@@ -265,7 +268,16 @@ export default function OptimizerChatTab({
   const suggestedQuestions = useMemo(() => dbInfo?.suggested_questions || [], [dbInfo?.suggested_questions]);
   const hasDb = tables.length > 0;
 
-  // As soon as a database file is uploaded, add the connection confirmation message in the chat area
+  useEffect(() => {
+    if (!loading) return;
+    let idx = 0;
+    const interval = setInterval(() => {
+      idx = (idx + 1) % THINKING_STAGES.length;
+      setLoadingStage(THINKING_STAGES[idx]);
+    }, 2200);
+    return () => clearInterval(interval);
+  }, [loading]);
+
   useEffect(() => {
     if (tables.length > 0) {
       const dbKey = tables.join(',');
@@ -275,7 +287,7 @@ export default function OptimizerChatTab({
           id: `db-connected-${Date.now()}`,
           sender: 'bot',
           isConnectionNotice: true,
-          content: `Database file connected with ${tables.length} tables: ${tables.join(', ')}.`,
+          content: `Database connected with ${tables.length} tables: ${tables.join(', ')}.`,
           timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         };
         setMessages((prev) => (prev.length === 0 ? [confirmMsg] : [...prev, confirmMsg]));
@@ -299,14 +311,17 @@ export default function OptimizerChatTab({
     setMessages((prev) => [...prev, userMsg]);
     setInput('');
     setLoading(true);
+    setLoadingStage(THINKING_STAGES[0]);
 
     try {
-      const res = await apiFetch('/chat', {
+      const data = await apiJson('/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ message: text }),
+        timeoutMs: 75000,
+        retries: 1,
+        onRetry: (msg) => setLoadingStage(msg),
       });
-      const data = await res.json();
 
       const botMsg = {
         id: Date.now() + 1,
@@ -319,7 +334,9 @@ export default function OptimizerChatTab({
       const errorMsg = {
         id: Date.now() + 1,
         sender: 'bot',
-        content: `Error: Failed to reach optimizer agent (${err.message}). Ensure backend server is running.`,
+        isError: true,
+        failedPrompt: text,
+        content: err.message || 'Failed to reach optimizer agent. Please try again.',
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       };
       setMessages((prev) => [...prev, errorMsg]);
@@ -344,7 +361,7 @@ export default function OptimizerChatTab({
   const toggleListening = () => {
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRecognition) {
-      setToast({ type: 'error', text: 'Speech recognition is not supported in this browser.' });
+      setToast({ type: 'error', text: 'Voice input is not supported in this browser.' });
       setTimeout(() => setToast(null), 3000);
       return;
     }
@@ -363,7 +380,7 @@ export default function OptimizerChatTab({
 
       recognition.onstart = () => {
         setIsListening(true);
-        setToast({ type: 'info', text: '🎙️ Listening... speak your database question now.' });
+        setToast({ type: 'info', text: 'Listening... speak your database question.' });
       };
 
       recognition.onresult = (event) => {
@@ -375,7 +392,7 @@ export default function OptimizerChatTab({
 
       recognition.onerror = () => {
         setIsListening(false);
-        setToast({ type: 'error', text: 'Microphone recognition error or permission denied.' });
+        setToast({ type: 'error', text: 'Microphone access denied or unavailable.' });
         setTimeout(() => setToast(null), 3000);
       };
 
@@ -387,19 +404,18 @@ export default function OptimizerChatTab({
       recognition.start();
     } catch (e) {
       setIsListening(false);
-      setToast({ type: 'error', text: `Mic error: ${e.message}` });
+      setToast({ type: 'error', text: `Voice input error: ${e.message}` });
       setTimeout(() => setToast(null), 3000);
     }
   };
 
   const handleApplySqlWrapper = async (sql) => {
     try {
-      const res = await apiFetch('/apply-sql', {
+      const data = await apiJson('/apply-sql', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ sql }),
       });
-      const data = await res.json();
       if (data.success) {
         setToast({ type: 'success', text: data.message });
       } else {
@@ -407,8 +423,10 @@ export default function OptimizerChatTab({
       }
     } catch (e) {
       setToast({ type: 'error', text: e.message });
+      throw e;
+    } finally {
+      setTimeout(() => setToast(null), 4000);
     }
-    setTimeout(() => setToast(null), 4000);
   };
 
   const handleClearAndReset = async () => {
@@ -416,121 +434,99 @@ export default function OptimizerChatTab({
       if (onResetDb) {
         await onResetDb();
       }
-    } catch (e) {
-      console.error('Reset error:', e);
+    } catch {
+      // Handled upstream
     }
     setMessages([]);
     prevDbRef.current = '';
     setInput('');
-    setToast({ type: 'info', text: 'Database data and chat history cleared.' });
+    setToast({ type: 'info', text: 'Database and chat history cleared.' });
     setTimeout(() => setToast(null), 3000);
   };
 
-  // 4 Core Capability Cards (DESCRIPTIVE ONLY - NON-CLICKABLE per user request)
   const capabilityCards = [
     {
       icon: ZapIcon,
-      iconBg: '#EEF2FF',
-      iconColor: '#4F46E5',
-      title: 'Autonomous Scan Detection',
-      desc: 'Inspects SQLite execution plans via EXPLAIN QUERY PLAN to detect unindexed table scans and expensive nested loops.'
+      title: 'Execution Plan Analysis',
+      desc: 'Inspects EXPLAIN QUERY PLAN output to uncover full table scans and inefficient join orders.'
     },
     {
       icon: BarChartIcon,
-      iconBg: '#FAF5FF',
-      iconColor: '#9333EA',
-      title: 'Smart Index Recommendations',
-      desc: 'Recommends high-impact single and composite B-Tree indexes to accelerate filter and foreign key JOIN operations.'
+      title: 'Composite Index Design',
+      desc: 'Recommends single and covering B-Tree indexes tailored to your exact filter and sort columns.'
     },
     {
       icon: ShieldCheckIcon,
-      iconBg: '#ECFDF5',
-      iconColor: '#059669',
-      title: 'Automated Query & Health Audit',
-      desc: 'Evaluates schema constraints, table cardinalities, and query complexity to safeguard database response times.'
+      title: 'Read-Only Schema Audit',
+      desc: 'Evaluates primary keys, foreign keys, and table cardinalities without altering existing records.'
     },
     {
       icon: TrendingUpIcon,
-      iconBg: '#FFFBEB',
-      iconColor: '#D97706',
-      title: 'Predictive ML Performance',
-      desc: 'Leverages trained scikit-learn models to predict query latency, index speedup scores, and hardware anomalies.'
+      title: 'ML Latency & Health Models',
+      desc: 'Combines query latency regression, index benefit scoring, and workload anomaly diagnostics.'
     }
   ];
 
   return (
     <div style={{ width: '100%', height: '100%', position: 'relative', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
 
-      {/* Toast Notification */}
       {toast && (
-        <div style={{
-          padding: '10px 18px',
-          fontSize: '13px',
-          fontWeight: 600,
-          textAlign: 'center',
-          boxShadow: '0 4px 10px rgba(0,0,0,0.05)',
-          zIndex: 60,
-          backgroundColor: toast.type === 'success' ? '#ECFDF5' : toast.type === 'info' ? '#EEF2FF' : '#FFF1F2',
-          color: toast.type === 'success' ? '#065F46' : toast.type === 'info' ? '#3730A3' : '#9F1239',
-          borderBottom: `1px solid ${toast.type === 'success' ? '#A7F3D0' : toast.type === 'info' ? '#C7D2FE' : '#FECDD3'}`
-        }}>
+        <div
+          className="animate-fade-up"
+          style={{
+            padding: '10px 16px',
+            fontSize: '13px',
+            fontWeight: 500,
+            textAlign: 'center',
+            zIndex: 60,
+            backgroundColor: toast.type === 'success' ? '#ECFDF5' : toast.type === 'info' ? '#EFF6FF' : '#FEF2F2',
+            color: toast.type === 'success' ? '#065F46' : toast.type === 'info' ? '#1E40AF' : '#991B1B',
+            borderBottom: `1px solid ${toast.type === 'success' ? '#A7F3D0' : toast.type === 'info' ? '#BFDBFE' : '#FECACA'}`
+          }}
+        >
           {toast.text}
         </div>
       )}
 
-      {/* Main Scrollable Viewport (Smooth, Unblocked Touch & Wheel Scrolling) */}
       <div className="scroll-view chat-scroll-container">
-        <div style={{ width: '100%', maxWidth: '820px', display: 'flex', flexDirection: 'column', gap: '22px' }}>
+        <div style={{ width: '100%', maxWidth: '820px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
 
-          {/* Hero Section (Only shown when NO database is uploaded) */}
+          {/* Clean Hero Section (Shown when NO database is uploaded & no messages) */}
           {!hasDb && messages.length === 0 && (
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '20px', paddingTop: '6px' }}>
+            <div className="animate-fade-up" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '28px', paddingTop: '16px' }}>
 
-              {/* Header Title & Subtitle */}
-              <div style={{ textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '10px' }}>
-                <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '5px 12px', borderRadius: '9999px', backgroundColor: '#EEF2FF', border: '1px solid #E0E7FF', color: '#4F46E5', fontSize: '12px', fontWeight: 700 }}>
-                  <SparklesIcon size={13} />
-                  <span>Professional AI Database Optimizer Tool</span>
-                </div>
+              <div style={{ textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '12px', maxWidth: '580px' }}>
+                <h1 style={{ fontSize: 'clamp(24px, 4vw, 34px)', fontWeight: 700, color: '#0F172A', letterSpacing: '-0.025em', lineHeight: 1.2, margin: 0 }}>
+                  SQLite Query & Index Optimizer
+                </h1>
 
-                <h2 className="gradient-headline" style={{ fontSize: 'clamp(26px, 4.5vw, 38px)', textAlign: 'center', margin: '4px 0' }}>
-                  Turn Raw Data Into High-Speed Intelligence
-                </h2>
-
-                <p style={{ fontSize: '14px', color: '#64748B', textAlign: 'center', maxWidth: '600px', lineHeight: 1.55, margin: '0 auto' }}>
-                  Attach any SQLite database or SQL dump to inspect schema bottlenecks, audit slow query plans, and generate production-grade index recommendations.
+                <p style={{ fontSize: '14.5px', color: '#475569', lineHeight: 1.55, margin: 0 }}>
+                  Upload a SQLite database or SQL dump to inspect query execution plans, eliminate full table scans, and apply verified B-Tree indexes.
                 </p>
 
-                {/* Database Attachment CTA Button */}
-                <div style={{ marginTop: '4px', display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', justifyContent: 'center' }}>
-                  <button onClick={onTriggerUpload} className="btn-primary" style={{ padding: '9px 20px', fontSize: '13px' }}>
+                <div style={{ marginTop: '6px' }}>
+                  <button type="button" onClick={onTriggerUpload} className="btn-primary" style={{ padding: '10px 20px' }}>
                     <UploadIcon size={15} />
-                    <span>Attach Database File (.db / .sql)</span>
+                    <span>Attach Database (.db / .sql)</span>
                   </button>
                 </div>
               </div>
 
-              {/* 4 Informational Capability Cards (Strictly 2 at top, 2 at bottom - DESCRIPTIVE ONLY) */}
+              {/* Clean 2x2 Equal-Height Capability Grid */}
               <div className="capabilities-grid">
                 {capabilityCards.map((card, idx) => {
                   const Icon = card.icon;
                   return (
-                    <div
-                      key={idx}
-                      className="capability-card"
-                    >
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
-                        <div style={{ width: '38px', height: '38px', borderRadius: '10px', backgroundColor: card.iconBg, color: card.iconColor, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                          <Icon size={18} />
+                    <div key={idx} className="capability-card">
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '8px' }}>
+                        <div style={{ width: '32px', height: '32px', borderRadius: '8px', backgroundColor: '#F1F5F9', color: '#0F172A', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                          <Icon size={16} />
                         </div>
-                        <span style={{ fontSize: '10px', fontWeight: 700, letterSpacing: '0.05em', color: '#94A3B8', textTransform: 'uppercase' }}>
-                          Capability
-                        </span>
+                        <h3 style={{ fontSize: '14px', fontWeight: 600, color: '#0F172A', margin: 0 }}>
+                          {card.title}
+                        </h3>
                       </div>
-                      <h3 style={{ fontSize: '15px', fontWeight: 700, color: '#0F172A', marginBottom: '6px' }}>
-                        {card.title}
-                      </h3>
-                      <p style={{ fontSize: '12px', color: '#64748B', lineHeight: 1.5, margin: 0 }}>
+                      <p style={{ fontSize: '13px', color: '#64748B', lineHeight: 1.5, margin: 0 }}>
                         {card.desc}
                       </p>
                     </div>
@@ -541,25 +537,18 @@ export default function OptimizerChatTab({
             </div>
           )}
 
-          {/* Header Action: Simple Delete/Trash Icon button to clear chat and delete uploaded database */}
+          {/* Simple Trash/Clear Button */}
           {(messages.length > 0 || hasDb) && (
-            <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '6px' }}>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '2px' }}>
               <button
                 type="button"
                 onClick={handleClearAndReset}
                 className="btn-outline"
                 style={{
                   padding: '6px 9px',
-                  borderRadius: '8px',
-                  color: '#EF4444',
-                  borderColor: '#FECDD3',
-                  backgroundColor: '#FFF1F2',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  cursor: 'pointer',
-                  boxShadow: '0 1px 2px rgba(239, 68, 68, 0.05)',
-                  transition: 'all 0.15s ease'
+                  color: '#DC2626',
+                  borderColor: '#FECACA',
+                  backgroundColor: '#FEF2F2',
                 }}
                 title="Clear chat and delete uploaded database"
                 aria-label="Clear chat and delete uploaded database"
@@ -574,101 +563,133 @@ export default function OptimizerChatTab({
             return (
               <div
                 key={msg.id}
-                style={{ display: 'flex', gap: '12px', justifyContent: isUser ? 'flex-end' : 'flex-start' }}
+                className="animate-fade-up"
+                style={{ display: 'flex', gap: '10px', justifyContent: isUser ? 'flex-end' : 'flex-start', alignItems: 'flex-start' }}
               >
                 {!isUser && (
-                  <div style={{ width: '34px', height: '34px', borderRadius: '50%', backgroundColor: '#6366F1', color: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '12px', fontWeight: 700, flexShrink: 0, marginTop: '2px', boxShadow: '0 2px 6px rgba(99,102,241,0.25)' }}>
-                    AI
+                  <div style={{ width: '32px', height: '32px', borderRadius: '8px', backgroundColor: msg.isError ? '#DC2626' : '#0F172A', color: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '11px', fontWeight: 700, flexShrink: 0, marginTop: '2px' }}>
+                    {msg.isError ? '!' : 'DB'}
                   </div>
                 )}
 
                 {msg.isConnectionNotice ? (
-                  <div className="chat-bubble-notice" style={{
-                    padding: '18px 22px',
-                    borderRadius: '18px',
-                    backgroundColor: '#FFFFFF',
-                    border: '1px solid #E2E8F0',
-                    boxShadow: '0 2px 8px rgba(0, 0, 0, 0.03)',
-                    borderTopLeftRadius: '4px',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '12px'
-                  }}>
+                  <div
+                    className="chat-bubble-notice"
+                    style={{
+                      padding: '16px 20px',
+                      borderRadius: '12px',
+                      backgroundColor: '#FFFFFF',
+                      border: '1px solid #E2E8F0',
+                      boxShadow: '0 1px 2px rgba(15, 23, 42, 0.04)',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '12px'
+                    }}
+                  >
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <span style={{ width: '9px', height: '9px', borderRadius: '50%', backgroundColor: '#10B981', display: 'inline-block' }} />
-                        <span style={{ fontSize: '14px', fontWeight: 800, color: '#0F172A' }}>
-                          Database Connected Successfully
+                        <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: '#10B981', display: 'inline-block' }} />
+                        <span style={{ fontSize: '14px', fontWeight: 600, color: '#0F172A' }}>
+                          Database Connected
                         </span>
                       </div>
-                      <span style={{ fontSize: '11px', fontWeight: 700, padding: '2px 8px', borderRadius: '6px', backgroundColor: '#ECFDF5', color: '#065F46', border: '1px solid #A7F3D0' }}>
-                        Active Database
+                      <span style={{ fontSize: '11px', fontWeight: 600, padding: '2px 8px', borderRadius: '6px', backgroundColor: '#ECFDF5', color: '#065F46', border: '1px solid #A7F3D0' }}>
+                        {tables.length} Tables Ready
                       </span>
                     </div>
 
-                    <p style={{ fontSize: '13px', color: '#475569', lineHeight: 1.55, margin: 0 }}>
-                      Your database file has been connected. All table schemas are loaded and ready for autonomous scan detection, query plan analysis, and index recommendations.
+                    <p style={{ fontSize: '13px', color: '#475569', lineHeight: 1.5, margin: 0 }}>
+                      Schemas and existing indexes are loaded. Ask a SQL question or select a prompt below to analyze query bottlenecks.
                     </p>
 
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                      <span style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', color: '#64748B' }}>
-                        Loaded Tables ({tables.length}):
-                      </span>
-                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-                        {tables.map((t) => (
-                          <span
-                            key={t}
-                            style={{
-                              padding: '3px 10px',
-                              borderRadius: '7px',
-                              backgroundColor: '#EEF2FF',
-                              border: '1px solid #E0E7FF',
-                              color: '#4F46E5',
-                              fontSize: '12px',
-                              fontFamily: 'monospace',
-                              fontWeight: 600
-                            }}
-                          >
-                            {t}
-                          </span>
-                        ))}
-                      </div>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+                      {tables.map((t) => (
+                        <span
+                          key={t}
+                          style={{
+                            padding: '3px 9px',
+                            borderRadius: '6px',
+                            backgroundColor: '#F1F5F9',
+                            border: '1px solid #E2E8F0',
+                            color: '#0F172A',
+                            fontSize: '12px',
+                            fontFamily: "'JetBrains Mono', monospace",
+                            fontWeight: 500
+                          }}
+                        >
+                          {t}
+                        </span>
+                      ))}
                     </div>
 
-                    <div style={{ paddingTop: '8px', borderTop: '1px solid #F1F5F9', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                      <span style={{ fontSize: '12px', color: '#6366F1', fontWeight: 600 }}>
-                        Ask any optimization question or click a prompt below to proceed.
-                      </span>
-                      <span style={{ fontSize: '11px', color: '#94A3B8', fontFamily: 'monospace' }}>
+                    <div style={{ paddingTop: '8px', borderTop: '1px solid #F1F5F9', display: 'flex', justifyContent: 'flex-end' }}>
+                      <span style={{ fontSize: '11px', color: '#94A3B8', fontFamily: "'JetBrains Mono', monospace" }}>
                         {msg.timestamp}
                       </span>
                     </div>
                   </div>
+                ) : msg.isError ? (
+                  <div
+                    className="chat-bubble-msg"
+                    style={{
+                      padding: '14px 18px',
+                      borderRadius: '12px',
+                      backgroundColor: '#FEF2F2',
+                      border: '1px solid #FECACA',
+                      color: '#991B1B',
+                      fontSize: '13px',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '10px'
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'flex-start', gap: '8px' }}>
+                      <AlertCircleIcon size={16} />
+                      <span style={{ lineHeight: 1.5 }}>{msg.content}</span>
+                    </div>
+                    {msg.failedPrompt && (
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                        <button
+                          type="button"
+                          onClick={() => sendMessage(msg.failedPrompt)}
+                          className="btn-outline"
+                          style={{ padding: '4px 10px', fontSize: '12px', borderColor: '#FCA5A5', color: '#991B1B' }}
+                        >
+                          <RefreshIcon size={12} />
+                          <span>Retry Request</span>
+                        </button>
+                        <span style={{ fontSize: '11px', color: '#B91C1C', fontFamily: "'JetBrains Mono', monospace" }}>
+                          {msg.timestamp}
+                        </span>
+                      </div>
+                    )}
+                  </div>
                 ) : (
-                  <div className="chat-bubble-msg" style={{
-                    padding: '16px 20px',
-                    borderRadius: '18px',
-                    fontSize: '14px',
-                    boxShadow: '0 2px 6px rgba(0,0,0,0.02)',
-                    backgroundColor: isUser ? '#6366F1' : '#FFFFFF',
-                    color: isUser ? '#FFFFFF' : '#0F172A',
-                    border: isUser ? 'none' : '1px solid #E2E8F0',
-                    borderTopRightRadius: isUser ? '4px' : '18px',
-                    borderTopLeftRadius: isUser ? '18px' : '4px',
-                  }}>
+                  <div
+                    className="chat-bubble-msg"
+                    style={{
+                      padding: '14px 18px',
+                      borderRadius: '12px',
+                      fontSize: '13.5px',
+                      boxShadow: '0 1px 2px rgba(15, 23, 42, 0.04)',
+                      backgroundColor: isUser ? '#0F172A' : '#FFFFFF',
+                      color: isUser ? '#FFFFFF' : '#0F172A',
+                      border: isUser ? '1px solid #0F172A' : '1px solid #E2E8F0',
+                    }}
+                  >
                     {isUser ? (
-                      <p style={{ whiteSpace: 'pre-wrap', lineHeight: 1.6, margin: 0 }}>{msg.content}</p>
+                      <p style={{ whiteSpace: 'pre-wrap', lineHeight: 1.55, margin: 0 }}>{msg.content}</p>
                     ) : (
                       <FormattedMessage content={msg.content} onApplySql={handleApplySqlWrapper} />
                     )}
-                    <span style={{ display: 'block', fontSize: '11px', marginTop: '8px', fontFamily: 'monospace', color: isUser ? '#C7D2FE' : '#94A3B8' }}>
+                    <span style={{ display: 'block', fontSize: '11px', marginTop: '8px', fontFamily: "'JetBrains Mono', monospace", color: isUser ? '#94A3B8' : '#94A3B8' }}>
                       {msg.timestamp}
                     </span>
                   </div>
                 )}
 
                 {isUser && (
-                  <div style={{ width: '34px', height: '34px', borderRadius: '50%', backgroundColor: '#E2E8F0', color: '#334155', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '12px', fontWeight: 700, flexShrink: 0, marginTop: '2px' }}>
+                  <div style={{ width: '32px', height: '32px', borderRadius: '8px', backgroundColor: '#E2E8F0', color: '#334155', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '11px', fontWeight: 700, flexShrink: 0, marginTop: '2px' }}>
                     You
                   </div>
                 )}
@@ -676,26 +697,40 @@ export default function OptimizerChatTab({
             );
           })}
 
-          {/* Analyzing Indicator */}
+          {/* Smooth Animated AI Thinking Card */}
           {loading && (
-            <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
-              <div style={{ width: '34px', height: '34px', borderRadius: '50%', backgroundColor: '#6366F1', color: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '12px', fontWeight: 700, flexShrink: 0 }}>
-                AI
+            <div className="animate-fade-up" style={{ display: 'flex', gap: '10px', alignItems: 'flex-start' }}>
+              <div style={{ width: '32px', height: '32px', borderRadius: '8px', backgroundColor: '#0F172A', color: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '11px', fontWeight: 700, flexShrink: 0, marginTop: '2px' }}>
+                DB
               </div>
-              <div style={{ backgroundColor: '#FFFFFF', border: '1px solid #E2E8F0', padding: '14px 20px', borderRadius: '18px', borderTopLeftRadius: '4px', boxShadow: '0 2px 6px rgba(0,0,0,0.02)', display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <div style={{ display: 'flex', gap: '5px' }}>
-                  <span style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: '#6366F1', display: 'inline-block' }} className="animate-pulse" />
-                  <span style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: '#6366F1', display: 'inline-block' }} className="animate-pulse" />
-                  <span style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: '#6366F1', display: 'inline-block' }} className="animate-pulse" />
+              <div
+                className="chat-bubble-msg"
+                style={{
+                  flex: 1,
+                  backgroundColor: '#FFFFFF',
+                  border: '1px solid #E2E8F0',
+                  padding: '16px 18px',
+                  borderRadius: '12px',
+                  boxShadow: '0 1px 2px rgba(15, 23, 42, 0.04)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '12px'
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', color: '#2563EB' }}>
+                  <LoaderWave color="#2563EB" />
+                  <span style={{ fontSize: '13px', fontWeight: 600, color: '#0F172A' }}>
+                    {loadingStage}
+                  </span>
                 </div>
-                <span style={{ fontSize: '13px', color: '#64748B', fontWeight: 500 }}>
-                  Agent is inspecting database schemas, running EXPLAIN QUERY PLAN, and preparing optimizations...
-                </span>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '7px' }}>
+                  <div className="skeleton-line" style={{ width: '92%' }} />
+                  <div className="skeleton-line" style={{ width: '74%' }} />
+                </div>
               </div>
             </div>
           )}
 
-          {/* Clearance spacer so bottom message & Expected Performance Impact is 100% visible above floating bar */}
           <div style={{ height: '90px', width: '100%', flexShrink: 0 }} aria-hidden="true" />
           <div ref={messagesEndRef} />
         </div>
@@ -705,15 +740,15 @@ export default function OptimizerChatTab({
       <div className="floating-bar-wrapper">
         <div style={{ width: '100%', maxWidth: '780px', display: 'flex', flexDirection: 'column', gap: '6px', pointerEvents: 'auto' }}>
 
-          {/* Suggested Prompt Chips */}
           {suggestedQuestions.length > 0 && (
             <div className="prompt-chips-container">
-              <span style={{ fontSize: '11px', fontWeight: 700, color: '#64748B', display: 'flex', alignItems: 'center', gap: '4px', whiteSpace: 'nowrap' }}>
-                <SparklesIcon size={12} className="text-indigo-500" /> Prompts:
+              <span style={{ fontSize: '11px', fontWeight: 600, color: '#64748B', whiteSpace: 'nowrap' }}>
+                Suggested:
               </span>
               {suggestedQuestions.map((q, idx) => (
                 <button
                   key={idx}
+                  type="button"
                   onClick={() => sendMessage(q)}
                   disabled={loading}
                   style={{
@@ -721,15 +756,14 @@ export default function OptimizerChatTab({
                     borderRadius: '9999px',
                     backgroundColor: '#FFFFFF',
                     border: '1px solid #CBD5E1',
-                    fontSize: '11px',
+                    fontSize: '11.5px',
                     color: '#334155',
                     cursor: 'pointer',
                     whiteSpace: 'nowrap',
-                    boxShadow: '0 1px 2px rgba(0,0,0,0.02)',
                     transition: 'all 0.15s ease'
                   }}
-                  onMouseOver={(e) => { e.currentTarget.style.backgroundColor = '#EEF2FF'; e.currentTarget.style.color = '#4F46E5'; }}
-                  onMouseOut={(e) => { e.currentTarget.style.backgroundColor = '#FFFFFF'; e.currentTarget.style.color = '#334155'; }}
+                  onMouseOver={(e) => { e.currentTarget.style.backgroundColor = '#EFF6FF'; e.currentTarget.style.borderColor = '#93C5FD'; e.currentTarget.style.color = '#1D4ED8'; }}
+                  onMouseOut={(e) => { e.currentTarget.style.backgroundColor = '#FFFFFF'; e.currentTarget.style.borderColor = '#CBD5E1'; e.currentTarget.style.color = '#334155'; }}
                 >
                   {q}
                 </button>
@@ -737,7 +771,6 @@ export default function OptimizerChatTab({
             </div>
           )}
 
-          {/* Floating Input Bar */}
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -745,36 +778,33 @@ export default function OptimizerChatTab({
             }}
             className="floating-bar"
           >
-            {/* '+' File Upload Button */}
             <button
               type="button"
               onClick={onTriggerUpload}
               className="bar-icon-btn"
               title="Attach a SQLite database or SQL dump"
             >
-              <PlusIcon size={18} />
+              <PlusIcon size={17} />
             </button>
 
-            {/* '🎙️' Microphone Button */}
             <button
               type="button"
               onClick={toggleListening}
               className="bar-icon-btn"
               style={{
-                backgroundColor: isListening ? '#FFE4E6' : '#F1F5F9',
-                color: isListening ? '#E11D48' : '#475569'
+                backgroundColor: isListening ? '#FEE2E2' : '#F1F5F9',
+                color: isListening ? '#DC2626' : '#475569'
               }}
-              title={isListening ? 'Listening... click to stop' : 'Click to speak query'}
+              title={isListening ? 'Listening... click to stop' : 'Voice query'}
             >
-              <MicIcon size={18} />
+              <MicIcon size={17} />
             </button>
 
-            {/* Main Text Input */}
             <input
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Ask anything or attach a database to optimize..."
+              placeholder="Ask about query plans, slow joins, or index recommendations..."
               disabled={loading}
               className="floating-input"
               style={{
@@ -784,19 +814,18 @@ export default function OptimizerChatTab({
                 outline: 'none',
                 backgroundColor: 'transparent',
                 padding: '6px 6px',
-                fontSize: '13px',
+                fontSize: '13.5px',
                 color: '#0F172A'
               }}
             />
 
-            {/* Purple '↑' Send Button */}
             <button
               type="submit"
               disabled={loading || !input.trim()}
               className="bar-send-btn"
-              title="Send Query to Agent"
+              title="Send query"
             >
-              <ArrowUpIcon size={18} />
+              {loading ? <LoaderWave size="sm" color="#FFFFFF" /> : <ArrowUpIcon size={17} />}
             </button>
           </form>
 
