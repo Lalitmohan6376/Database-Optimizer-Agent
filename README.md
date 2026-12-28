@@ -1,4 +1,4 @@
-# ⚡ AI Database Optimization Agents
+# ⚡ AI Database Optimization Agent
 
 An autonomous, hybrid database performance tuning and optimization system. The agent combines **Large Language Model (LLM) reasoning** (via LangChain & LangGraph) with **deterministic SQLite execution plan inspection** (`EXPLAIN QUERY PLAN`) and **trained scikit-learn machine learning pipelines** to detect database bottlenecks, formulate production-grade composite and covering B-Tree indexes, predict query execution latency, and identify hardware resource anomalies.
 
